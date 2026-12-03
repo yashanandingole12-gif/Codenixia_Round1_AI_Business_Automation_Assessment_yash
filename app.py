@@ -307,10 +307,11 @@ def _inject_glass_theme_css() -> None:
         }
 
         header[data-testid="stHeader"] {
-            background: rgba(244, 251, 254, 0.88);
-            border-bottom: 1px solid #D9EAF0;
-            backdrop-filter: blur(14px);
+            display: none !important;
         }
+
+        div[data-testid="stDecoration"] { display: none !important; }
+        .block-container { padding-top: 1.35rem !important; }
 
         h1, h2, h3, .gb-stat-value {
             font-family: 'Space Grotesk', 'Manrope', sans-serif !important;
@@ -330,6 +331,13 @@ def _inject_glass_theme_css() -> None:
             background: rgba(255, 255, 255, 0.92);
             border-color: #D7E9EE !important;
             box-shadow: 0 10px 28px rgba(20, 107, 128, 0.07);
+        }
+
+        div[data-testid="stForm"] {
+            background: #FFFFFF !important;
+            border: 1px solid #D7E9EE !important;
+            border-radius: 8px !important;
+            box-shadow: 0 10px 28px rgba(20, 107, 128, 0.07) !important;
         }
 
         .gb-glass-card p,
@@ -425,6 +433,23 @@ def _inject_glass_theme_css() -> None:
 
         .st-key-gb_floating_drawer [data-testid="stChatMessageContent"] {
             color: #173342;
+        }
+
+        .st-key-gb_floating_drawer .stButton > button {
+            min-width: 76px;
+            height: 42px;
+            padding: 0.35rem 0.75rem !important;
+            white-space: nowrap !important;
+            word-break: keep-all;
+        }
+
+        .st-key-gb_floating_drawer .stTextInput input {
+            height: 42px;
+        }
+
+        .st-key-gb_floating_drawer [data-testid="stHorizontalBlock"] {
+            align-items: center;
+            gap: 0.5rem;
         }
         </style>
         """,
@@ -735,6 +760,14 @@ def _prepare_form_handoff(user_prompt: str) -> None:
         st.session_state["prefill_message"] = user_prompt
 
 
+def _queue_chat_message() -> None:
+    """Queue and clear the chat draft before Streamlit reruns the page."""
+    draft = st.session_state.get("chat_composer_text", "").strip()
+    if draft:
+        st.session_state["pending_chat_message"] = draft
+        st.session_state["chat_composer_text"] = ""
+
+
 def _render_floating_chatbot() -> None:
     """Render a conversation-first slide-over assistant with a persistent history."""
     if "chat_open" not in st.session_state:
@@ -791,16 +824,22 @@ def _render_floating_chatbot() -> None:
                 unsafe_allow_html=True,
             )
 
-        with st.form("floating_chat_input_form", clear_on_submit=True):
-            ic1, ic2 = st.columns([5.0, 1.0])
-            typed_text = ic1.text_input(
+        ic1, ic2 = st.columns([4.5, 1.25], gap="small")
+        ic1.text_input(
                 "Message",
                 placeholder="Ask anything about our products or events...",
                 label_visibility="collapsed",
+                key="chat_composer_text",
             )
-            send_clicked = ic2.form_submit_button("Send", type="primary", width="stretch")
+        ic2.button(
+            "Send",
+            key="send_chat_message",
+            type="primary",
+            width="stretch",
+            on_click=_queue_chat_message,
+        )
 
-        user_prompt = typed_text.strip() if send_clicked and typed_text.strip() else None
+        user_prompt = st.session_state.pop("pending_chat_message", None)
         if user_prompt:
             prior = list(st.session_state["chat_messages"])
             st.session_state["chat_messages"].append({"role": "user", "content": user_prompt})
