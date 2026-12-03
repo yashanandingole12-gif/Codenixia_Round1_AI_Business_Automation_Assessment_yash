@@ -480,6 +480,11 @@ def _render_upcoming_events() -> None:
                 """,
                 unsafe_allow_html=True,
             )
+            if st.button("Register for this event", key=f"event_register_{idx}", width="stretch"):
+                st.session_state["prefill_interest"] = "Event Registration"
+                st.session_state["prefill_event"] = f"{ev['subtitle']} | {ev['date']} | {ev['location']}"
+                st.session_state["prefill_message"] = f"Please send me registration details for {ev['subtitle']}."
+                st.toast(f"Selected {ev['subtitle']} for your registration.")
 
 
 def _render_lead_form() -> None:
@@ -497,6 +502,12 @@ def _render_lead_form() -> None:
     prefill_interest = st.session_state.get("prefill_interest", interest_options[0])
     default_idx = interest_options.index(prefill_interest) if prefill_interest in interest_options else 0
     prefill_msg = st.session_state.get("prefill_message", "")
+    event_options = ["Select an event"] + [
+        f"{event['subtitle']} | {event['date']} | {event['location']}"
+        for event in get_upcoming_events()
+    ]
+    prefill_event = st.session_state.get("prefill_event", "Select an event")
+    event_default_idx = event_options.index(prefill_event) if prefill_event in event_options else 0
 
     with st.form("gunbazaar_lead_form", clear_on_submit=True):
         c1, c2 = st.columns(2)
@@ -506,6 +517,11 @@ def _render_lead_form() -> None:
         c3, c4 = st.columns(2)
         phone = c3.text_input("Phone *", max_chars=24, placeholder="e.g., +91 98201 44120")
         interest_type = c4.selectbox("Interest Type *", interest_options, index=default_idx)
+        selected_event = st.selectbox(
+            "Event (required for event registrations)",
+            event_options,
+            index=event_default_idx,
+        )
 
         message = st.text_area(
             "Message",
@@ -517,7 +533,10 @@ def _render_lead_form() -> None:
         submitted = st.form_submit_button("Submit", type="primary", width="stretch")
 
         if submitted:
-            ok, errors, cleaned = validate_lead_input(name, email, phone, interest_type, message)
+            event_name = "" if selected_event == "Select an event" else selected_event
+            ok, errors, cleaned = validate_lead_input(
+                name, email, phone, interest_type, message, event_name
+            )
             if not ok:
                 for err in errors:
                     st.error(err)
@@ -527,6 +546,7 @@ def _render_lead_form() -> None:
                 st.session_state["last_lead_result"] = result
                 st.session_state.pop("prefill_interest", None)
                 st.session_state.pop("prefill_message", None)
+                st.session_state.pop("prefill_event", None)
                 st.rerun()
 
     last_res = st.session_state.get("last_lead_result")

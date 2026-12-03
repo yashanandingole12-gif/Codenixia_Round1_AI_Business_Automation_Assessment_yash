@@ -166,6 +166,7 @@ def run_gmail_automation(lead: Dict[str, Any]) -> Dict[str, Any]:
         f"Email: {lead['email']}\n"
         f"Phone: {lead['phone']}\n"
         f"Interest Type: {lead['interest_type']}\n"
+        f"Event: {lead.get('event_name') or 'Not applicable'}\n"
         f"Message: {lead['message']}\n"
         f"Timestamp: {lead['created_at']}\n"
     )
@@ -177,6 +178,7 @@ def run_gmail_automation(lead: Dict[str, Any]) -> Dict[str, Any]:
         f"We have logged your {lead['interest_type']} inquiry under reference {lead_code}.\n\n"
         f"Summary:\n"
         f"- Interest: {lead['interest_type']}\n"
+        f"- Event: {lead.get('event_name') or 'Not applicable'}\n"
         f"- Phone: {lead['phone']}\n"
         f"- Notes: {lead['message']}\n\n"
         f"Our team will follow up shortly with product, training, or event details.\n\n"

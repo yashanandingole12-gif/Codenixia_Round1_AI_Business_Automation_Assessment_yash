@@ -58,6 +58,7 @@ def validate_lead_input(
     phone: str,
     interest_type: str,
     message: str,
+    event_name: str = "",
 ) -> Tuple[bool, List[str], Dict[str, str]]:
     """Validate and sanitize Lead Form fields before persistence and Gmail automation."""
     errors: List[str] = []
@@ -67,6 +68,7 @@ def validate_lead_input(
     clean_phone = sanitize_text(phone, 24)
     clean_interest = sanitize_text(interest_type, 120)
     clean_message = sanitize_text(message, 1000)
+    clean_event_name = sanitize_text(event_name, 180)
 
     if len(clean_name) < 2:
         errors.append("Name must be at least 2 characters.")
@@ -77,6 +79,8 @@ def validate_lead_input(
         errors.append("Phone must contain 7 to 15 digits.")
     if not clean_interest:
         errors.append("Please select an Interest Type.")
+    if clean_interest == "Event Registration" and not clean_event_name:
+        errors.append("Please choose the event you want to register for.")
 
     cleaned = {
         "name": clean_name,
@@ -84,6 +88,7 @@ def validate_lead_input(
         "phone": clean_phone,
         "interest_type": clean_interest,
         "message": clean_message or "No additional notes provided.",
+        "event_name": clean_event_name if clean_interest == "Event Registration" else "",
     }
     return (len(errors) == 0, errors, cleaned)
 
@@ -113,6 +118,7 @@ def init_db() -> None:
                     phone TEXT NOT NULL,
                     interest_type TEXT NOT NULL,
                     message TEXT NOT NULL,
+                    event_name TEXT NOT NULL DEFAULT '',
                     created_at TEXT NOT NULL
                 )
                 """
@@ -130,6 +136,9 @@ def init_db() -> None:
                 )
                 """
             )
+            lead_columns = {row["name"] for row in conn.execute("PRAGMA table_info(leads)")}
+            if "event_name" not in lead_columns:
+                conn.execute("ALTER TABLE leads ADD COLUMN event_name TEXT NOT NULL DEFAULT ''")
 
 
 def insert_lead(cleaned_lead: Dict[str, str]) -> Dict[str, Any]:
@@ -142,8 +151,8 @@ def insert_lead(cleaned_lead: Dict[str, str]) -> Dict[str, Any]:
         with conn:
             conn.execute(
                 """
-                INSERT INTO leads (lead_code, full_name, email, phone, interest_type, message, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO leads (lead_code, full_name, email, phone, interest_type, message, event_name, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     lead_code,
@@ -152,6 +161,7 @@ def insert_lead(cleaned_lead: Dict[str, str]) -> Dict[str, Any]:
                     cleaned_lead["phone"],
                     cleaned_lead["interest_type"],
                     cleaned_lead["message"],
+                    cleaned_lead.get("event_name", ""),
                     created_at,
                 ),
             )
@@ -206,7 +216,7 @@ def get_recent_leads(limit: int = 50) -> pd.DataFrame:
     with closing(_get_connection()) as conn:
         return pd.read_sql_query(
             """
-            SELECT lead_code, full_name, email, phone, interest_type, message, created_at
+            SELECT lead_code, full_name, email, phone, interest_type, event_name, message, created_at
             FROM leads
             ORDER BY id DESC
             LIMIT ?

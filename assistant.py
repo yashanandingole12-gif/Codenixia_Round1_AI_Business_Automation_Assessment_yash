@@ -15,7 +15,7 @@ from catalog import (
 )
 from storage import get_secret, sanitize_text
 
-DEFAULT_GEMINI_MODEL = "gemini-flash-latest"
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 GEMINI_URL_TEMPLATE = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
 LEAD_HANDOFF_KEYWORDS = (
@@ -45,8 +45,8 @@ def is_gemini_configured() -> bool:
 
 def should_nudge_lead_form(user_query: str, reply_text: str) -> bool:
     """Return True when the conversation suggests follow-up, quote, or registration."""
-    combined = f"{user_query} {reply_text}".lower()
-    return any(kw in combined for kw in LEAD_HANDOFF_KEYWORDS)
+    query = user_query.lower()
+    return any(kw in query for kw in LEAD_HANDOFF_KEYWORDS)
 
 
 def _build_grounding_context(df: pd.DataFrame) -> str:
@@ -167,20 +167,29 @@ def generate_reply(user_query: str, history: List[Dict[str, str]]) -> Tuple[str,
         "generationConfig": {"temperature": 0.2, "maxOutputTokens": 520},
     }
 
-    try:
-        resp = requests.post(
-            GEMINI_URL_TEMPLATE.format(model=model),
-            headers={"Content-Type": "application/json", "X-goog-api-key": api_key},
-            json=payload,
-            timeout=20,
-        )
-        resp.raise_for_status()
-        candidates = resp.json().get("candidates", [])
-        if candidates:
-            parts = candidates[0].get("content", {}).get("parts", [])
-            reply = "".join(p.get("text", "") for p in parts).strip()
-            if reply:
-                return reply, f"Gemini ({model})"
-        return _offline_fallback(clean_query, df), "Catalog Assistant (Fallback)"
-    except requests.exceptions.RequestException:
-        return _offline_fallback(clean_query, df), "Catalog Assistant (Fallback)"
+    models = [model]
+    if model != DEFAULT_GEMINI_MODEL:
+        models.append(DEFAULT_GEMINI_MODEL)
+
+    last_error = ""
+    for candidate_model in models:
+        try:
+            resp = requests.post(
+                GEMINI_URL_TEMPLATE.format(model=candidate_model),
+                headers={"Content-Type": "application/json", "X-goog-api-key": api_key},
+                json=payload,
+                timeout=20,
+            )
+            resp.raise_for_status()
+            candidates = resp.json().get("candidates", [])
+            if candidates:
+                parts = candidates[0].get("content", {}).get("parts", [])
+                reply = "".join(p.get("text", "") for p in parts).strip()
+                if reply:
+                    return reply, f"Gemini ({candidate_model})"
+            last_error = "empty response"
+        except requests.exceptions.RequestException as exc:
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            last_error = f"HTTP {status}" if status else type(exc).__name__
+
+    return _offline_fallback(clean_query, df), f"Gemini unavailable ({last_error}); catalog fallback"

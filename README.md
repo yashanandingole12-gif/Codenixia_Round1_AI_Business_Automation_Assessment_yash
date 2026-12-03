@@ -8,28 +8,28 @@ GunBazaar AI is a Streamlit business assistant for a recreational 6mm Airsoft ma
 
 ## 1. Mandatory Assessment Modules Coverage
 
-| Module | Implementation | Files |
-| :--- | :--- | :--- |
-| **AI Assistant / Chatbot** | Floating bottom-right glassmorphic AI drawer powered by Google Gemini (`gemini-flash-latest`) grounded in `guns.csv`, training programs, and events, with suggested prompts, typing indicator, Lead Form handoff nudge, and offline fallback. | `assistant.py`, `app.py` |
-| **Lead Capture System** | Validated & HTML-sanitized form (`Name`, `Email`, `Phone`, `Interest Type`, `Message`) with one-click pre-fill from product cards. | `app.py`, `storage.py` |
-| **Data Storage** | Parameterized SQLite persistence (`data/gunbazaar.db`) with `leads` and `automation_logs` tables, plus CSV export. | `storage.py` |
-| **Automation Workflow** | On form submission, saves the lead, sends an admin notification and customer confirmation via configured SMTP (or Gmail OAuth when SMTP is unavailable), and logs each delivery outcome. | `automation.py` |
-| **Dashboard / Admin View** | Admin-key-protected lead inbox, CSV export, automation logs, and lead count. | `app.py`, `storage.py` |
-| **Deployment** | Cloud-ready `requirements.txt`, `st.secrets` configuration, `.gitignore`, and zero local-only dependencies for Streamlit Community Cloud. | `requirements.txt`, `.streamlit/config.toml` |
+| Module                     | Implementation                                                                                                                                                                                                                                | Files                                        |
+| :------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------- |
+| **AI Assistant / Chatbot** | Floating bottom-right glassmorphic AI drawer powered by Google Gemini (`gemini-flash-latest`) grounded in `guns.csv`, training programs, and events, with suggested prompts, typing indicator, Lead Form handoff nudge, and offline fallback. | `assistant.py`, `app.py`                     |
+| **Lead Capture System**    | Validated & HTML-sanitized form (`Name`, `Email`, `Phone`, `Interest Type`, `Message`) with one-click pre-fill from product cards.                                                                                                            | `app.py`, `storage.py`                       |
+| **Data Storage**           | Parameterized SQLite persistence (`data/gunbazaar.db`) with `leads` and `automation_logs` tables, plus CSV export.                                                                                                                            | `storage.py`                                 |
+| **Automation Workflow**    | On form submission, saves the lead, sends an admin notification and customer confirmation via configured SMTP (or Gmail OAuth when SMTP is unavailable), and logs each delivery outcome.                                                      | `automation.py`                              |
+| **Dashboard / Admin View** | Admin-key-protected lead inbox, CSV export, automation logs, and lead count.                                                                                                                                                                  | `app.py`, `storage.py`                       |
+| **Deployment**             | Cloud-ready `requirements.txt`, `st.secrets` configuration, `.gitignore`, and zero local-only dependencies for Streamlit Community Cloud.                                                                                                     | `requirements.txt`, `.streamlit/config.toml` |
 
 ---
 
 ## 2. Technology Stack
 
-| Area | Technology |
-| :--- | :--- |
-| **Language** | Python 3.11+ |
-| **Frontend / App Framework** | Streamlit (`st.form`, `st.container(key=...)`, `st.chat_message`, glassmorphic CSS) |
-| **AI / LLM Integration** | Google Gemini REST API (`gemini-flash-latest`) with catalog RAG & fallback |
-| **Data & Catalog** | Pandas + `guns.csv` (deterministic INR category pricing) |
-| **Data Storage** | SQLite (`data/gunbazaar.db`) with parameterized queries |
-| **Email Automation** | SMTP with STARTTLS/SSL; Gmail REST API + OAuth 2.0 refresh token remains supported as fallback |
-| **Hosting** | Streamlit Community Cloud |
+| Area                         | Technology                                                                                     |
+| :--------------------------- | :--------------------------------------------------------------------------------------------- |
+| **Language**                 | Python 3.11+                                                                                   |
+| **Frontend / App Framework** | Streamlit (`st.form`, `st.container(key=...)`, `st.chat_message`, glassmorphic CSS)            |
+| **AI / LLM Integration**     | Google Gemini REST API (`gemini-flash-latest`) with catalog RAG & fallback                     |
+| **Data & Catalog**           | Pandas + `guns.csv` (deterministic INR category pricing)                                       |
+| **Data Storage**             | SQLite (`data/gunbazaar.db`) with parameterized queries                                        |
+| **Email Automation**         | SMTP with STARTTLS/SSL; Gmail REST API + OAuth 2.0 refresh token remains supported as fallback |
+| **Hosting**                  | Streamlit Community Cloud                                                                      |
 
 ---
 
@@ -57,16 +57,17 @@ flowchart LR
 
 1. **Hero & Live KPI Cards:** Displays live counts for `Total Guns` (from `guns.csv`), `Upcoming Events`, and `Training Programs`. The lead count is only shown after admin authentication.
 2. **Featured Airsoft Products (`guns.csv`):** Search by model/manufacturer or filter by category (`Pistol`, `SMG`, `Shotgun`, `Assault Rifle`, `Sniper Rifle`, `LMG`). Click **Inquire** on any card to pre-fill the Lead Form.
-3. **Training Programs & Upcoming Events:** Browse training tracks (`Beginner Training`, `Tactical Training`, `Safety Workshop`, `Competitive Masterclass`) and events (`Airsoft Tournament`, `Team Deathmatch`, `Capture The Flag`, `Weekend Meetup`) with date, location, and INR fee.
-5. **Floating Bottom-Right AI Chatbot:** Ask for product, training, or event information. Answers are grounded in the actual catalog and the lead form is suggested for explicit booking, purchase, or contact requests.
-6. **Lead Form & Email Automation:** Submit Name, Email, Phone, Interest Type, and Message to save the lead and trigger admin/customer email notifications.
-7. **Admin Dashboard:** Enter the configured admin access key to inspect leads, export CSV, and review email delivery logs.
+3. **Training Programs & Upcoming Events:** Browse training tracks (`Beginner Training`, `Tactical Training`, `Safety Workshop`, `Competitive Masterclass`) and events (`Airsoft Tournament`, `Team Deathmatch`, `Capture The Flag`, `Weekend Meetup`) with date, location, and INR fee. Each event has a registration action that preselects it in the form.
+4. **Floating Bottom-Right AI Chatbot:** Ask for product, training, or event information. Responses use Gemini, retry with `gemini-3.5-flash-lite` if needed, and disclose when a grounded catalog fallback is used.
+5. **Lead Form & Email Automation:** Submit Name, Email, Phone, Interest Type, Event, and Message to save the lead and trigger notifications. Event registrations require a specific event, included in the admin inbox and both emails.
+6. **Admin Dashboard:** Enter the configured admin access key to inspect leads, export CSV, and review email delivery logs.
 
 ---
 
 ## 5. Setup & Configuration
 
 1. **Install dependencies:**
+
    ```bash
    python -m pip install -r requirements.txt
    ```
@@ -76,7 +77,7 @@ flowchart LR
 
    ```toml
    GEMINI_API_KEY = "your_gemini_api_key_here"
-   GEMINI_MODEL = "gemini-flash-latest"
+   GEMINI_MODEL = "gemini-3.5-flash-lite"
    ADMIN_ACCESS_KEY = "use-a-long-random-admin-key"
    SMTP_HOST = "smtp.gmail.com"
    SMTP_PORT = "587"
