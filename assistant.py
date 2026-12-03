@@ -33,6 +33,8 @@ LEAD_HANDOFF_KEYWORDS = (
     "reserve",
     "availability",
     "purchase",
+    "order",
+    "sign up",
     "sign me up",
 )
 

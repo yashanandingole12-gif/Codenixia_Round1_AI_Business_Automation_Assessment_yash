@@ -10,8 +10,8 @@ GunBazaar AI is a Streamlit business assistant for a recreational 6mm Airsoft ma
 
 | Module                     | Implementation                                                                                                                                                                                                                                | Files                                        |
 | :------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------- |
-| **AI Assistant / Chatbot** | Floating bottom-right glassmorphic AI drawer powered by Google Gemini (`gemini-flash-latest`) grounded in `guns.csv`, training programs, and events, with suggested prompts, typing indicator, Lead Form handoff nudge, and offline fallback. | `assistant.py`, `app.py`                     |
-| **Lead Capture System**    | Validated & HTML-sanitized form (`Name`, `Email`, `Phone`, `Interest Type`, `Message`) with one-click pre-fill from product cards.                                                                                                            | `app.py`, `storage.py`                       |
+| **AI Assistant / Chatbot** | Conversation-first Gemini chat panel grounded in the product catalog, programs, and events; retries with `gemini-3.5-flash-lite` and labels catalog fallback responses. | `assistant.py`, `app.py`                     |
+| **Lead Capture System**    | Validated form for name, email, phone, interest, event, and message; event registrations require a selected event. | `app.py`, `storage.py`                       |
 | **Data Storage**           | Parameterized SQLite persistence (`data/gunbazaar.db`) with `leads` and `automation_logs` tables, plus CSV export.                                                                                                                            | `storage.py`                                 |
 | **Automation Workflow**    | On form submission, saves the lead, sends an admin notification and customer confirmation via configured SMTP (or Gmail OAuth when SMTP is unavailable), and logs each delivery outcome.                                                      | `automation.py`                              |
 | **Dashboard / Admin View** | Admin-key-protected lead inbox, CSV export, automation logs, and lead count.                                                                                                                                                                  | `app.py`, `storage.py`                       |
@@ -25,7 +25,7 @@ GunBazaar AI is a Streamlit business assistant for a recreational 6mm Airsoft ma
 | :--------------------------- | :--------------------------------------------------------------------------------------------- |
 | **Language**                 | Python 3.11+                                                                                   |
 | **Frontend / App Framework** | Streamlit (`st.form`, `st.container(key=...)`, `st.chat_message`, glassmorphic CSS)            |
-| **AI / LLM Integration**     | Google Gemini REST API (`gemini-flash-latest`) with catalog RAG & fallback                     |
+| **AI / LLM Integration**     | Google Gemini REST API (`gemini-3.5-flash-lite`) with catalog grounding and fallback model retry |
 | **Data & Catalog**           | Pandas + `guns.csv` (deterministic INR category pricing)                                       |
 | **Data Storage**             | SQLite (`data/gunbazaar.db`) with parameterized queries                                        |
 | **Email Automation**         | SMTP with STARTTLS/SSL; Gmail REST API + OAuth 2.0 refresh token remains supported as fallback |
@@ -45,10 +45,10 @@ flowchart LR
     CAT["catalog.py (guns.csv + Training + Events)"] --> AI
     CAT --> APP
     APP -->|"Validate & Sanitize"| DB["storage.py (SQLite: data/gunbazaar.db)"]
-   DB -->|"Saved Lead Record"| AUTO["automation.py (SMTP-first)"]
-   AUTO -->|"Admin Notification + Customer Confirmation"| MAIL["SMTP or Gmail OAuth"]
-   AUTO -->|"Log SENT / CONFIG_PENDING / FAILED"| DB
-   DB -->|"Admin-only Leads + Activity View"| APP
+      DB -->|"Saved lead and selected event"| AUTO["automation.py (SMTP-first)"]
+      AUTO -->|"Admin notification + customer confirmation"| MAIL["SMTP or Gmail OAuth"]
+      AUTO -->|"Log delivery status"| DB
+      DB -->|"Admin-only leads and activity"| APP
 ```
 
 ---
@@ -58,8 +58,8 @@ flowchart LR
 1. **Hero & Live KPI Cards:** Displays live counts for `Total Guns` (from `guns.csv`), `Upcoming Events`, and `Training Programs`. The lead count is only shown after admin authentication.
 2. **Featured Airsoft Products (`guns.csv`):** Search by model/manufacturer or filter by category (`Pistol`, `SMG`, `Shotgun`, `Assault Rifle`, `Sniper Rifle`, `LMG`). Click **Inquire** on any card to pre-fill the Lead Form.
 3. **Training Programs & Upcoming Events:** Browse training tracks (`Beginner Training`, `Tactical Training`, `Safety Workshop`, `Competitive Masterclass`) and events (`Airsoft Tournament`, `Team Deathmatch`, `Capture The Flag`, `Weekend Meetup`) with date, location, and INR fee. Each event has a registration action that preselects it in the form.
-4. **Floating Bottom-Right AI Chatbot:** Ask for product, training, or event information. Responses use Gemini, retry with `gemini-3.5-flash-lite` if needed, and disclose when a grounded catalog fallback is used.
-5. **Lead Form & Email Automation:** Submit Name, Email, Phone, Interest Type, Event, and Message to save the lead and trigger notifications. Event registrations require a specific event, included in the admin inbox and both emails.
+4. **AI Chatbot:** Use the conversation panel to ask about products, training, or events. Gemini responses are grounded in the current catalog; requests to order or register prefill the form and provide a direct handoff link.
+5. **Lead Form & Email Automation:** Submit name, email, phone, interest, event, and message. Leads are stored in SQLite; email automation sends admin and customer notifications and logs delivery status. Event registrations require a specific event, included in the admin inbox and both emails.
 6. **Admin Dashboard:** Enter the configured admin access key to inspect leads, export CSV, and review email delivery logs.
 
 ---
@@ -120,8 +120,8 @@ flowchart LR
 
 ## 7. 5–7 Minute Demo Video Walkthrough Guide
 
-1. **0:00–1:00 — Problem & Architecture:** Introduce GunBazaar AI, show the 6 mandatory Codenixia modules, and walk through `architecture_diagram.png`.
-2. **1:00–2:30 — Homepage & Catalog (`guns.csv`):** Show the 4 glass stat cards, search/filter Featured Guns (deterministic INR pricing), Training Programs, and Events.
-3. **2:30–4:00 — Floating Gemini AI Chatbot:** Open the bottom-right glass drawer, click suggested prompts (`Recommend a beginner gun`, `Upcoming events`), show typing indicator, and demonstrate the Lead Form handoff nudge.
-4. **4:00–5:30 — Lead Form & Email Automation:** Submit a test inquiry, show the status confirmation, unlock the Admin Dashboard, and inspect the SQLite lead and delivery logs.
-5. **5:30–6:30 — Code & Security Highlights:** Briefly walk through `storage.py` (parameterized SQLite + validation), `automation.py` (SMTP-first delivery with Gmail OAuth fallback), and `.gitignore` protecting secrets.
+1. **0:00–1:00 — Problem & Architecture:** Introduce GunBazaar AI and walk through `architecture_diagram.png`.
+2. **1:00–2:30 — Catalog:** Search products, then review training programs and events.
+3. **2:30–4:00 — Chat and Handoff:** Ask a product or event question, request a named event registration, and show the prefilled form link.
+4. **4:00–5:30 — Lead Automation:** Submit a test inquiry, then inspect its database record and email delivery logs in the admin dashboard.
+5. **5:30–6:30 — Security:** Review parameterized SQLite queries, admin access control, and secret exclusions in `.gitignore`.

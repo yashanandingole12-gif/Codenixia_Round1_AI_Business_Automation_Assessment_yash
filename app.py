@@ -25,23 +25,15 @@ from storage import (
 )
 
 WELCOME_MESSAGE = (
-    "Hi 👋 I'm GunBazaar AI. Ask me about Airsoft products, training programs, events, and registrations."
+    "Hi, I'm GunBazaar AI. Ask about products, training, or upcoming events, or tell me what you'd like to book."
 )
-
-SUGGESTED_PROMPTS = [
-    "Recommend a beginner gun",
-    "Tell me about training",
-    "Upcoming events",
-    "Registration process",
-]
-
 
 def _inject_glass_theme_css() -> None:
     """Inject frosted glassmorphism styles and fixed bottom-right floating chatbot CSS."""
     st.markdown(
         """
         <style>
-        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
 
         :root {
             --gb-bg: #121713;
@@ -294,6 +286,146 @@ def _inject_glass_theme_css() -> None:
             padding: 0.7rem 0.9rem;
             margin-bottom: 0.45rem;
         }
+
+        :root {
+            --gb-bg: #F4FBFE;
+            --gb-surface: #FFFFFF;
+            --gb-primary: #079DB8;
+            --gb-accent: #15788C;
+            --gb-text: #173342;
+            --gb-muted: #607986;
+        }
+
+        html, body, [class*="css"] {
+            font-family: 'Manrope', sans-serif !important;
+            color: var(--gb-text);
+        }
+
+        .stApp {
+            background: linear-gradient(145deg, #F5FCFF 0%, #EAF8FC 52%, #F8FCFD 100%);
+            color: var(--gb-text);
+        }
+
+        header[data-testid="stHeader"] {
+            background: rgba(244, 251, 254, 0.88);
+            border-bottom: 1px solid #D9EAF0;
+            backdrop-filter: blur(14px);
+        }
+
+        h1, h2, h3, .gb-stat-value {
+            font-family: 'Space Grotesk', 'Manrope', sans-serif !important;
+            color: #173342 !important;
+        }
+
+        .gb-hero {
+            background: linear-gradient(112deg, #FFFFFF 0%, #E2F8FC 100%);
+            border: 1px solid #CBEAF1;
+            box-shadow: 0 16px 42px rgba(20, 107, 128, 0.09);
+        }
+
+        .gb-hero p { color: #526D79 !important; }
+
+        .gb-glass-card,
+        div[data-testid="stVerticalBlockBorderWrapper"] {
+            background: rgba(255, 255, 255, 0.92);
+            border-color: #D7E9EE !important;
+            box-shadow: 0 10px 28px rgba(20, 107, 128, 0.07);
+        }
+
+        .gb-glass-card p,
+        .gb-glass-card div,
+        .gb-glass-card span { color: #526D79 !important; }
+        .gb-glass-card h3 { color: #173342 !important; }
+        .gb-pill {
+            background: #E5F8FB;
+            color: #087F96 !important;
+            border-color: #B8E5ED;
+        }
+        .gb-pill-accent {
+            background: #E9F4F7;
+            color: #316271 !important;
+            border-color: #C7E0E7;
+        }
+        .gb-nav-link {
+            background: #FFFFFF;
+            color: #244652 !important;
+            border-color: #CFE3E9;
+        }
+        .gb-nav-link:hover { color: #078AA3 !important; border-color: #079DB8; }
+        .gb-nav-link-primary {
+            background: #079DB8;
+            color: #FFFFFF !important;
+        }
+        .gb-nav-link-primary:hover { background: #087F96; color: #FFFFFF !important; }
+
+        .stTextInput input,
+        .stTextArea textarea,
+        .stSelectbox div[data-baseweb="select"] > div {
+            background: #FFFFFF !important;
+            border: 1px solid #C9DFE6 !important;
+            color: #173342 !important;
+        }
+
+        .stButton > button,
+        .stFormSubmitButton > button {
+            background: #FFFFFF !important;
+            color: #244652 !important;
+            border: 1px solid #BFDCE4 !important;
+        }
+        .stButton > button:hover,
+        .stFormSubmitButton > button:hover { border-color: #079DB8 !important; }
+        .stButton > button[kind="primary"],
+        .stFormSubmitButton > button[kind="primary"] {
+            background: #079DB8 !important;
+            color: #FFFFFF !important;
+        }
+
+        .st-key-gb_floating_btn button {
+            background: #079DB8 !important;
+            color: #FFFFFF !important;
+            border-radius: 999px !important;
+            box-shadow: 0 12px 30px rgba(7, 157, 184, 0.28) !important;
+        }
+
+        .st-key-gb_floating_drawer {
+            position: fixed;
+            inset: 0 0 0 auto;
+            width: min(440px, 100vw);
+            height: 100dvh;
+            max-height: 100dvh;
+            overflow-y: auto;
+            background: #FFFFFF !important;
+            color: #173342 !important;
+            border: 0 !important;
+            border-left: 1px solid #D4E8ED !important;
+            border-radius: 0 !important;
+            padding: 1.1rem 1rem 1.4rem !important;
+            box-shadow: -18px 0 50px rgba(19, 70, 83, 0.16) !important;
+            animation: gb-slide-in 180ms ease-out;
+        }
+
+        @keyframes gb-slide-in {
+            from { transform: translateX(24px); opacity: 0.72; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .st-key-gb_floating_drawer div[data-testid="stForm"] {
+            background: #F6FBFD !important;
+            border: 1px solid #D5E8ED !important;
+            border-radius: 12px !important;
+            box-shadow: none !important;
+        }
+
+        .st-key-gb_floating_drawer div[data-testid="stChatMessage"] {
+            background: #F2FAFC;
+            border: 1px solid #DCECF0;
+            border-radius: 14px;
+            color: #173342;
+        }
+
+        .st-key-gb_floating_drawer [data-testid="stChatMessageContent"] {
+            color: #173342;
+        }
         </style>
         """,
         unsafe_allow_html=True,
@@ -306,13 +438,12 @@ def _render_hero() -> None:
     st.markdown(
         f"""
         <div class="gb-hero">
-            <span class="gb-pill">Recreational 6mm Airsoft · {gemini_badge}</span>
+            <span class="gb-pill">Recreational Airsoft · {gemini_badge}</span>
             <h1 style="margin: 0.7rem 0 0.35rem 0; font-size: 2.45rem; font-weight: 800;">
                 GunBazaar AI
             </h1>
             <p style="margin: 0; color: #CBD5E1; font-size: 1rem; max-width: 760px; line-height: 1.6;">
-                Explore recreational Airsoft products from our live catalog, enroll in certified training programs,
-                discover upcoming events, and submit inquiries with automated Gmail notifications.
+                Explore the product catalog, compare training programs, find upcoming events, and send a request directly to our team.
             </p>
             <div class="gb-nav-links">
                 <a class="gb-nav-link gb-nav-link-primary" href="#featured-guns">Airsoft Products</a>
@@ -564,8 +695,48 @@ def _render_lead_form() -> None:
             st.warning(f"Inquiry **{code}** saved, but Gmail automation failed safely: {msg}")
 
 
+def _prepare_form_handoff(user_prompt: str) -> None:
+    """Prefill the lead form from a clear order, booking, or registration request."""
+    query = user_prompt.lower()
+    events = get_upcoming_events()
+    matched_event = next(
+        (
+            event
+            for event in events
+            if event["title"].lower() in query or event["subtitle"].lower() in query
+        ),
+        None,
+    )
+    has_event_context = matched_event or any(
+        term in query for term in ("event", "tournament", "meetup", "deathmatch", "flag")
+    )
+    if has_event_context:
+        st.session_state["prefill_interest"] = "Event Registration"
+        if matched_event:
+            st.session_state["prefill_event"] = (
+                f"{matched_event['subtitle']} | {matched_event['date']} | {matched_event['location']}"
+            )
+            st.session_state["prefill_message"] = (
+                f"Please send me registration details for {matched_event['subtitle']}."
+            )
+        else:
+            st.session_state["prefill_event"] = "Select an event"
+    elif any(term in query for term in ("training", "course", "workshop", "class")):
+        st.session_state["prefill_interest"] = "Training Program Registration"
+        st.session_state.pop("prefill_event", None)
+        st.session_state["prefill_message"] = user_prompt
+    elif any(term in query for term in ("order", "buy", "purchase", "product")):
+        st.session_state["prefill_interest"] = "Airsoft Product Inquiry"
+        st.session_state.pop("prefill_event", None)
+        st.session_state["prefill_message"] = user_prompt
+    else:
+        st.session_state["prefill_interest"] = "General Inquiry"
+        st.session_state.pop("prefill_event", None)
+        st.session_state["prefill_message"] = user_prompt
+
+
 def _render_floating_chatbot() -> None:
-    """Render floating bottom-right glassmorphic AI chat button and drawer."""
+    """Render a conversation-first slide-over assistant with a persistent history."""
     if "chat_open" not in st.session_state:
         st.session_state["chat_open"] = False
     if "chat_messages" not in st.session_state:
@@ -575,7 +746,7 @@ def _render_floating_chatbot() -> None:
 
     if not st.session_state["chat_open"]:
         with st.container(key="gb_floating_btn"):
-            if st.button("💬 Ask GunBazaar AI", key="open_floating_chat"):
+            if st.button("Ask GunBazaar AI", key="open_floating_chat"):
                 st.session_state["chat_open"] = True
                 st.rerun()
         return
@@ -584,9 +755,9 @@ def _render_floating_chatbot() -> None:
         h1, h2 = st.columns([4.2, 1.0])
         h1.markdown(
             """
-            <div style="display:flex; align-items:center; gap:0.5rem;">
-                <span class="gb-pill" style="margin:0;">GunBazaar AI</span>
-                <span style="font-size:0.78rem; color:#9AA6B5;">Live Assistant</span>
+            <div style="display:flex; flex-direction:column; gap:0.18rem; padding:0.2rem 0 0.55rem;">
+                <span style="font-family:'Space Grotesk',sans-serif;font-size:1.08rem;font-weight:700;color:#173342;">GunBazaar AI</span>
+                <span style="font-size:0.78rem;color:#607986;">Product, training, and event assistant</span>
             </div>
             """,
             unsafe_allow_html=True,
@@ -595,23 +766,7 @@ def _render_floating_chatbot() -> None:
             st.session_state["chat_open"] = False
             st.rerun()
 
-        # Suggested prompts (2x2 grid)
-        st.markdown("<div style='font-size:0.74rem; color:#9AA6B5; margin:0.35rem 0 0.25rem 0;'>Suggested Prompts</div>", unsafe_allow_html=True)
-        triggered_prompt = None
-        r1c1, r1c2 = st.columns(2)
-        if r1c1.button(SUGGESTED_PROMPTS[0], key="sp_0", width="stretch"):
-            triggered_prompt = SUGGESTED_PROMPTS[0]
-        if r1c2.button(SUGGESTED_PROMPTS[1], key="sp_1", width="stretch"):
-            triggered_prompt = SUGGESTED_PROMPTS[1]
-
-        r2c1, r2c2 = st.columns(2)
-        if r2c1.button(SUGGESTED_PROMPTS[2], key="sp_2", width="stretch"):
-            triggered_prompt = SUGGESTED_PROMPTS[2]
-        if r2c2.button(SUGGESTED_PROMPTS[3], key="sp_3", width="stretch"):
-            triggered_prompt = SUGGESTED_PROMPTS[3]
-
-        # Scrollable chat history
-        history_box = st.container(height=250)
+        history_box = st.container(height=530)
         with history_box:
             for msg in st.session_state["chat_messages"]:
                 with st.chat_message(msg["role"]):
@@ -623,35 +778,41 @@ def _render_floating_chatbot() -> None:
         if st.session_state.get("chat_lead_nudge", False):
             st.markdown(
                 """
-                <div style="background:rgba(107,199,214,0.12); border:1px solid rgba(107,199,214,0.32); border-radius:14px; padding:0.55rem 0.75rem; margin:0.35rem 0; font-size:0.82rem;">
-                    Ready to register or request a quote?
-                    <a href="#lead-form" style="color:#6BC7D6; font-weight:700; text-decoration:none; margin-left:0.3rem;">
-                        Complete the Lead Form ↓
-                    </a>
+                <div class="gb-chat-handoff">
+                    <span>Ready to continue?</span>
+                    <a href="#lead-form">Open the request form <span aria-hidden="true">&#8594;</span></a>
                 </div>
+                <style>
+                .gb-chat-handoff { display:flex; flex-direction:column; gap:0.35rem; padding:0.75rem 0.9rem; margin:0.5rem 0; background:#EAF9FC; border:1px solid #C5EAF0; border-radius:12px; color:#42616D; font-size:0.84rem; }
+                .gb-chat-handoff a { color:#078AA3; font-weight:700; text-decoration:none; }
+                .gb-chat-handoff a:hover { text-decoration:underline; }
+                </style>
                 """,
                 unsafe_allow_html=True,
             )
 
         with st.form("floating_chat_input_form", clear_on_submit=True):
-            ic1, ic2 = st.columns([3.2, 1.0])
+            ic1, ic2 = st.columns([5.0, 1.0])
             typed_text = ic1.text_input(
-                "Ask a question",
-                placeholder="Ask about guns, training, events...",
+                "Message",
+                placeholder="Ask anything about our products or events...",
                 label_visibility="collapsed",
             )
             send_clicked = ic2.form_submit_button("Send", type="primary", width="stretch")
 
-        user_prompt = triggered_prompt or (typed_text.strip() if send_clicked and typed_text.strip() else None)
+        user_prompt = typed_text.strip() if send_clicked and typed_text.strip() else None
         if user_prompt:
             prior = list(st.session_state["chat_messages"])
             st.session_state["chat_messages"].append({"role": "user", "content": user_prompt})
-            with st.spinner("GunBazaar AI is typing..."):
+            with st.spinner("Thinking..."):
                 reply, provider = generate_reply(user_prompt, prior)
             st.session_state["chat_messages"].append(
                 {"role": "assistant", "content": reply, "provider": provider}
             )
-            st.session_state["chat_lead_nudge"] = should_nudge_lead_form(user_prompt, reply)
+            handoff = should_nudge_lead_form(user_prompt, reply)
+            st.session_state["chat_lead_nudge"] = handoff
+            if handoff:
+                _prepare_form_handoff(user_prompt)
             st.rerun()
 
 
