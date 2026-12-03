@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hmac
+
 import pandas as pd
 import streamlit as st
 
@@ -15,6 +17,7 @@ from catalog import (
 from storage import (
     get_automation_logs,
     get_recent_leads,
+    get_secret,
     get_total_leads_count,
     init_db,
     insert_lead,
@@ -38,20 +41,20 @@ def _inject_glass_theme_css() -> None:
     st.markdown(
         """
         <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
 
         :root {
-            --gb-bg: #12161C;
-            --gb-surface: #1B212A;
-            --gb-primary: #6BC7D6;
-            --gb-accent: #B84A56;
-            --gb-text: #F4F7F9;
-            --gb-muted: #9AA6B5;
-            --gb-radius: 24px;
+            --gb-bg: #121713;
+            --gb-surface: #1C241F;
+            --gb-primary: #9FD8AE;
+            --gb-accent: #D87968;
+            --gb-text: #F2F4EF;
+            --gb-muted: #A7B1A8;
+            --gb-radius: 8px;
         }
 
         html, body, [class*="css"] {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            font-family: 'DM Sans', sans-serif;
             color: var(--gb-text);
             scroll-behavior: smooth;
         }
@@ -59,8 +62,9 @@ def _inject_glass_theme_css() -> None:
         .stApp {
             background-color: var(--gb-bg);
             background-image:
-                radial-gradient(ellipse 75% 50% at 12% 0%, rgba(107, 199, 214, 0.09), transparent 60%),
-                radial-gradient(ellipse 65% 45% at 88% 10%, rgba(184, 74, 86, 0.08), transparent 55%);
+                linear-gradient(rgba(159, 216, 174, 0.035) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(159, 216, 174, 0.035) 1px, transparent 1px);
+            background-size: 44px 44px;
         }
 
         #MainMenu, footer { visibility: hidden; }
@@ -70,15 +74,15 @@ def _inject_glass_theme_css() -> None:
         }
 
         .block-container {
-            max-width: 1240px;
+            max-width: 1160px;
             padding-top: 1.8rem;
             padding-bottom: 5.5rem;
         }
 
         h1, h2, h3 {
-            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important;
+            font-family: 'Space Grotesk', 'DM Sans', sans-serif !important;
             color: var(--gb-text);
-            letter-spacing: -0.02em;
+            letter-spacing: 0;
         }
 
         /* Hero Glass Panel */
@@ -87,7 +91,7 @@ def _inject_glass_theme_css() -> None:
             backdrop-filter: blur(20px);
             -webkit-backdrop-filter: blur(20px);
             border: 1px solid rgba(244, 247, 249, 0.12);
-            border-radius: 24px;
+            border-radius: 8px;
             padding: 2.2rem 2.3rem;
             box-shadow: 0 20px 48px rgba(0, 0, 0, 0.38);
             margin-bottom: 1.5rem;
@@ -155,7 +159,7 @@ def _inject_glass_theme_css() -> None:
             backdrop-filter: blur(18px);
             -webkit-backdrop-filter: blur(18px);
             border: 1px solid rgba(244, 247, 249, 0.11);
-            border-radius: 24px;
+            border-radius: 8px;
             padding: 1.35rem 1.45rem;
             box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
             transition: transform 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
@@ -196,7 +200,7 @@ def _inject_glass_theme_css() -> None:
             backdrop-filter: blur(18px);
             -webkit-backdrop-filter: blur(18px);
             border: 1px solid rgba(244, 247, 249, 0.11) !important;
-            border-radius: 24px !important;
+            border-radius: 8px !important;
             padding: 1.15rem !important;
             box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
         }
@@ -206,13 +210,13 @@ def _inject_glass_theme_css() -> None:
         .stSelectbox div[data-baseweb="select"] > div {
             background-color: rgba(18, 22, 28, 0.82) !important;
             border: 1px solid rgba(244, 247, 249, 0.14) !important;
-            border-radius: 14px !important;
+            border-radius: 6px !important;
             color: #F4F7F9 !important;
         }
 
         .stButton > button,
         .stFormSubmitButton > button {
-            border-radius: 14px !important;
+            border-radius: 6px !important;
             font-weight: 600 !important;
             border: 1px solid rgba(107, 199, 214, 0.35) !important;
             background: rgba(27, 33, 42, 0.88) !important;
@@ -326,14 +330,15 @@ def _render_stat_cards(catalog_df: pd.DataFrame) -> None:
     """Render 4 glass stat cards on the homepage."""
     programs = get_training_programs()
     events = get_upcoming_events()
-    total_leads = get_total_leads_count()
+    is_admin = st.session_state.get("admin_authenticated", False)
+    total_leads = str(get_total_leads_count()) if is_admin else "Private"
 
     c1, c2, c3, c4 = st.columns(4)
     stats = [
         (c1, "Total Guns", str(len(catalog_df)), "Indexed from guns.csv", "#6BC7D6"),
         (c2, "Upcoming Events", str(len(events)), "Tournaments & meetups", "#E38B94"),
         (c3, "Training Programs", str(len(programs)), "Beginner to Pro tracks", "#6BC7D6"),
-        (c4, "Total Leads", str(total_leads), "Saved locally & emailed", "#6BC7D6"),
+        (c4, "Lead Inbox", total_leads, "Admin-only access", "#6BC7D6"),
     ]
     for col, label, val, sub, color in stats:
         with col:
@@ -478,10 +483,10 @@ def _render_upcoming_events() -> None:
 
 
 def _render_lead_form() -> None:
-    """Render the Lead Capture Form triggering SQLite persistence and Gmail OAuth dual emails."""
+    """Render the lead form, persistence, and automated email workflow."""
     st.markdown("<div id='lead-form' style='height:1.4rem;'></div>", unsafe_allow_html=True)
     st.markdown("## Lead & Registration Form")
-    st.caption("Submit your inquiry to save your lead and trigger automated Admin + Customer Gmail notifications.")
+    st.caption("Submit your inquiry to save your lead and trigger admin and customer email notifications.")
 
     interest_options = [
         "Airsoft Product Inquiry",
@@ -591,6 +596,8 @@ def _render_floating_chatbot() -> None:
             for msg in st.session_state["chat_messages"]:
                 with st.chat_message(msg["role"]):
                     st.markdown(msg["content"])
+                    if msg.get("provider"):
+                        st.caption(msg["provider"])
 
         # Lead handoff nudge inside drawer when relevant
         if st.session_state.get("chat_lead_nudge", False):
@@ -620,37 +627,58 @@ def _render_floating_chatbot() -> None:
             prior = list(st.session_state["chat_messages"])
             st.session_state["chat_messages"].append({"role": "user", "content": user_prompt})
             with st.spinner("GunBazaar AI is typing..."):
-                reply, _ = generate_reply(user_prompt, prior)
-            st.session_state["chat_messages"].append({"role": "assistant", "content": reply})
+                reply, provider = generate_reply(user_prompt, prior)
+            st.session_state["chat_messages"].append(
+                {"role": "assistant", "content": reply, "provider": provider}
+            )
             st.session_state["chat_lead_nudge"] = should_nudge_lead_form(user_prompt, reply)
             st.rerun()
 
 
-def _render_activity_overview() -> None:
-    """Render a compact collapsible view of submitted leads and automation logs on the homepage."""
+def _render_admin_dashboard() -> None:
+    """Authenticate access to private lead records and automation activity."""
     st.markdown("<div style='height:0.6rem;'></div>", unsafe_allow_html=True)
-    with st.expander("Recent Leads & Email Automation Activity", expanded=False):
-        leads_df = get_recent_leads()
-        logs_df = get_automation_logs()
+    st.markdown("## Admin Dashboard")
+    admin_key = get_secret("ADMIN_ACCESS_KEY")
+    if not admin_key:
+        st.info("Admin access is disabled. Configure ADMIN_ACCESS_KEY in your environment or Streamlit secrets.")
+        return
 
-        tab_leads, tab_logs = st.tabs(["Submitted Leads", "Automation Activity Logs"])
-        with tab_leads:
-            if leads_df.empty:
-                st.info("No leads submitted yet. Submit the form above to test SQLite storage and Gmail automation.")
-            else:
-                st.download_button(
-                    "Export Leads CSV",
-                    data=leads_df.to_csv(index=False).encode("utf-8"),
-                    file_name="gunbazaar_leads.csv",
-                    mime="text/csv",
-                )
-                st.dataframe(leads_df, width="stretch", hide_index=True)
+    if not st.session_state.get("admin_authenticated", False):
+        with st.form("admin_access_form"):
+            access_key = st.text_input("Admin access key", type="password")
+            submitted = st.form_submit_button("Unlock dashboard", type="primary")
+        if submitted:
+            if hmac.compare_digest(access_key, admin_key):
+                st.session_state["admin_authenticated"] = True
+                st.rerun()
+            st.error("Access denied.")
+        return
 
-        with tab_logs:
-            if logs_df.empty:
-                st.info("Automation logs will appear here after submitting a lead.")
-            else:
-                st.dataframe(logs_df, width="stretch", hide_index=True)
+    if st.button("Lock dashboard", key="lock_admin_dashboard"):
+        st.session_state["admin_authenticated"] = False
+        st.rerun()
+
+    leads_df = get_recent_leads()
+    logs_df = get_automation_logs()
+    tab_leads, tab_logs = st.tabs(["Submitted Leads", "Automation Activity"])
+    with tab_leads:
+        if leads_df.empty:
+            st.info("No leads submitted yet.")
+        else:
+            st.download_button(
+                "Export leads CSV",
+                data=leads_df.to_csv(index=False).encode("utf-8"),
+                file_name="gunbazaar_leads.csv",
+                mime="text/csv",
+            )
+            st.dataframe(leads_df, width="stretch", hide_index=True)
+
+    with tab_logs:
+        if logs_df.empty:
+            st.info("Automation activity will appear here after a lead is submitted.")
+        else:
+            st.dataframe(logs_df, width="stretch", hide_index=True)
 
 
 def main() -> None:
@@ -670,7 +698,7 @@ def main() -> None:
     _render_training_programs()
     _render_upcoming_events()
     _render_lead_form()
-    _render_activity_overview()
+    _render_admin_dashboard()
     _render_floating_chatbot()
 
 

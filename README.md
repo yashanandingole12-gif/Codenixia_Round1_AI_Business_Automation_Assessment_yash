@@ -2,7 +2,7 @@
 
 **Codenixia Round-1 Practical Assessment (AI / LLM / Automation Internship Program)**
 
-GunBazaar AI is a single-page, glassmorphic Streamlit web application for a recreational 6mm Airsoft marketplace and academy. It combines a floating Gemini AI chatbot grounded in live catalog/training/event data, a validated Lead & Registration form, SQLite storage, Gmail OAuth2 dual-email automation, and an inline Leads & Automation Activity view.
+GunBazaar AI is a Streamlit business assistant for a recreational 6mm Airsoft marketplace and academy. It combines a Gemini chatbot grounded in the product catalog, training programs, and events; a validated lead form; SQLite storage; email automation; and an admin-key-protected lead dashboard.
 
 ---
 
@@ -13,8 +13,8 @@ GunBazaar AI is a single-page, glassmorphic Streamlit web application for a recr
 | **AI Assistant / Chatbot** | Floating bottom-right glassmorphic AI drawer powered by Google Gemini (`gemini-flash-latest`) grounded in `guns.csv`, training programs, and events, with suggested prompts, typing indicator, Lead Form handoff nudge, and offline fallback. | `assistant.py`, `app.py` |
 | **Lead Capture System** | Validated & HTML-sanitized form (`Name`, `Email`, `Phone`, `Interest Type`, `Message`) with one-click pre-fill from product cards. | `app.py`, `storage.py` |
 | **Data Storage** | Parameterized SQLite persistence (`data/gunbazaar.db`) with `leads` and `automation_logs` tables, plus CSV export. | `storage.py` |
-| **Automation Workflow** | On form submission, logs `LEAD_SAVED`, refreshes Gmail OAuth2 access tokens cleanly in-memory (no local token files), and sends both an **Admin Notification** and a **Customer Confirmation** email with `SENT` / `CONFIG_PENDING` / `FAILED` logging. | `automation.py` |
-| **Dashboard / Admin View** | Live homepage KPI stat cards (`Total Guns`, `Upcoming Events`, `Training Programs`, `Total Leads`) + collapsible `Recent Leads & Email Automation Activity` viewer. | `app.py`, `storage.py` |
+| **Automation Workflow** | On form submission, saves the lead, sends an admin notification and customer confirmation via configured SMTP (or Gmail OAuth when SMTP is unavailable), and logs each delivery outcome. | `automation.py` |
+| **Dashboard / Admin View** | Admin-key-protected lead inbox, CSV export, automation logs, and lead count. | `app.py`, `storage.py` |
 | **Deployment** | Cloud-ready `requirements.txt`, `st.secrets` configuration, `.gitignore`, and zero local-only dependencies for Streamlit Community Cloud. | `requirements.txt`, `.streamlit/config.toml` |
 
 ---
@@ -28,7 +28,7 @@ GunBazaar AI is a single-page, glassmorphic Streamlit web application for a recr
 | **AI / LLM Integration** | Google Gemini REST API (`gemini-flash-latest`) with catalog RAG & fallback |
 | **Data & Catalog** | Pandas + `guns.csv` (deterministic INR category pricing) |
 | **Data Storage** | SQLite (`data/gunbazaar.db`) with parameterized queries |
-| **Email Automation** | Gmail REST API (`messages/send`) + OAuth 2.0 `refresh_token` exchange |
+| **Email Automation** | SMTP with STARTTLS/SSL; Gmail REST API + OAuth 2.0 refresh token remains supported as fallback |
 | **Hosting** | Streamlit Community Cloud |
 
 ---
@@ -45,23 +45,22 @@ flowchart LR
     CAT["catalog.py (guns.csv + Training + Events)"] --> AI
     CAT --> APP
     APP -->|"Validate & Sanitize"| DB["storage.py (SQLite: data/gunbazaar.db)"]
-    DB -->|"Saved Lead Record"| AUTO["automation.py (Gmail OAuth2 Refresh)"]
-    AUTO -->|"1. Refresh Access Token"| OAUTH["Google OAuth2 (token_uri)"]
-    AUTO -->|"2. Admin Notification + Customer Confirmation"| GMAIL["Gmail REST API"]
-    AUTO -->|"3. Log SENT / CONFIG_PENDING / FAILED"| DB
-    DB -->|"Total Leads KPI + Activity View"| APP
+   DB -->|"Saved Lead Record"| AUTO["automation.py (SMTP-first)"]
+   AUTO -->|"Admin Notification + Customer Confirmation"| MAIL["SMTP or Gmail OAuth"]
+   AUTO -->|"Log SENT / CONFIG_PENDING / FAILED"| DB
+   DB -->|"Admin-only Leads + Activity View"| APP
 ```
 
 ---
 
 ## 4. Features & Usage Guidance
 
-1. **Hero & Live KPI Cards:** Displays live counts for `Total Guns` (90 rows from `guns.csv`), `Upcoming Events` (4), `Training Programs` (4), and `Total Leads` (real-time from SQLite).
+1. **Hero & Live KPI Cards:** Displays live counts for `Total Guns` (from `guns.csv`), `Upcoming Events`, and `Training Programs`. The lead count is only shown after admin authentication.
 2. **Featured Airsoft Products (`guns.csv`):** Search by model/manufacturer or filter by category (`Pistol`, `SMG`, `Shotgun`, `Assault Rifle`, `Sniper Rifle`, `LMG`). Click **Inquire** on any card to pre-fill the Lead Form.
 3. **Training Programs & Upcoming Events:** Browse training tracks (`Beginner Training`, `Tactical Training`, `Safety Workshop`, `Competitive Masterclass`) and events (`Airsoft Tournament`, `Team Deathmatch`, `Capture The Flag`, `Weekend Meetup`) with date, location, and INR fee.
-4. **Floating Bottom-Right AI Chatbot:** Click **💬 Ask GunBazaar AI** in the bottom-right corner to test suggested prompts or ask custom questions. When inquiry/registration intent is detected, click **Complete the Lead Form ↓**.
-5. **Lead Form & Gmail Automation:** Submit Name, Email, Phone, Interest Type, and Message to save the lead, increment `Total Leads`, and trigger dual Gmail OAuth emails.
-6. **Recent Leads & Email Automation Activity:** Expand the panel below the Lead Form to inspect captured leads, export CSV, and audit Gmail automation logs.
+5. **Floating Bottom-Right AI Chatbot:** Ask for product, training, or event information. Answers are grounded in the actual catalog and the lead form is suggested for explicit booking, purchase, or contact requests.
+6. **Lead Form & Email Automation:** Submit Name, Email, Phone, Interest Type, and Message to save the lead and trigger admin/customer email notifications.
+7. **Admin Dashboard:** Enter the configured admin access key to inspect leads, export CSV, and review email delivery logs.
 
 ---
 
@@ -72,12 +71,18 @@ flowchart LR
    python -m pip install -r requirements.txt
    ```
 
-2. **Configure Streamlit Secrets:**
-   Create `.streamlit/secrets.toml` locally (already in `.gitignore`) or paste into **Streamlit Community Cloud → App Settings → Secrets**:
+2. **Configure credentials:**
+   For local development, copy `.env.example` to `.env` and set your values. `.env` is ignored by Git. Gemini and SMTP are read from environment variables. Alternatively, configure Streamlit secrets locally in `.streamlit/secrets.toml` or in **Streamlit Community Cloud → App Settings → Secrets**:
 
    ```toml
    GEMINI_API_KEY = "your_gemini_api_key_here"
    GEMINI_MODEL = "gemini-flash-latest"
+   ADMIN_ACCESS_KEY = "use-a-long-random-admin-key"
+   SMTP_HOST = "smtp.gmail.com"
+   SMTP_PORT = "587"
+   SMTP_USER = "your_sender@gmail.com"
+   SMTP_PASS = "your_google_app_password"
+   NOTIFY_EMAIL = "admin@example.com"
 
    [gmail]
    client_id = "your_google_oauth_client_id.apps.googleusercontent.com"
@@ -88,6 +93,8 @@ flowchart LR
    admin_email = "your_admin@gmail.com"
    ```
 
+   SMTP is used when all five SMTP values are set; otherwise, the app attempts the Gmail OAuth configuration. Use a provider-issued app password or OAuth credentials, never your normal mailbox password.
+
 3. **Run locally:**
    ```bash
    python -m streamlit run app.py
@@ -97,10 +104,16 @@ flowchart LR
 
 ## 6. Deploying to Streamlit Community Cloud
 
-1. Push this repository to GitHub (`.gitignore` automatically excludes `.streamlit/secrets.toml`, `.env`, and `data/*.db`).
+1. Push this repository to GitHub (`.gitignore` excludes `.streamlit/secrets.toml`, `.env`, and local database files). Verify with `git status` that no credentials or database are staged.
 2. Go to [share.streamlit.io](https://share.streamlit.io/), select your repository, branch, and `app.py` as the main file.
 3. Open **Advanced Settings → Secrets** and paste the TOML block from Section 5.
-4. Click **Deploy** and copy the public app URL for your Codenixia submission.
+4. Click **Deploy** and copy the public app URL for your Codenixia submission. Streamlit Community Cloud's local filesystem is not durable across all app lifecycle events; use a managed database for production lead retention.
+
+### Security Notes
+
+- The lead inbox, logs, CSV export, and lead count are hidden until the admin key is entered. Set a long, unique `ADMIN_ACCESS_KEY` before deployment.
+- Keep `.env`, Streamlit secrets, OAuth refresh tokens, SMTP credentials, and `data/gunbazaar.db` out of Git. Rotate any credential that has ever been committed or shared.
+- SQLite queries are parameterized, lead fields are validated, and local database directory/file permissions are restricted on POSIX systems. The SQLite file itself is not encrypted; use managed encrypted storage for production or sensitive data.
 
 ---
 
@@ -109,5 +122,5 @@ flowchart LR
 1. **0:00–1:00 — Problem & Architecture:** Introduce GunBazaar AI, show the 6 mandatory Codenixia modules, and walk through `architecture_diagram.png`.
 2. **1:00–2:30 — Homepage & Catalog (`guns.csv`):** Show the 4 glass stat cards, search/filter Featured Guns (deterministic INR pricing), Training Programs, and Events.
 3. **2:30–4:00 — Floating Gemini AI Chatbot:** Open the bottom-right glass drawer, click suggested prompts (`Recommend a beginner gun`, `Upcoming events`), show typing indicator, and demonstrate the Lead Form handoff nudge.
-4. **4:00–5:30 — Lead Form & Gmail OAuth Automation:** Submit a real inquiry, show `Total Leads` incrementing immediately, show the status confirmation, and open `Recent Leads & Email Automation Activity` to inspect SQLite rows and automation logs.
-5. **5:30–6:30 — Code & Security Highlights:** Briefly walk through `storage.py` (parameterized SQLite + validation), `automation.py` (OAuth refresh token flow via `st.secrets`), and `.gitignore` protecting secrets.
+4. **4:00–5:30 — Lead Form & Email Automation:** Submit a test inquiry, show the status confirmation, unlock the Admin Dashboard, and inspect the SQLite lead and delivery logs.
+5. **5:30–6:30 — Code & Security Highlights:** Briefly walk through `storage.py` (parameterized SQLite + validation), `automation.py` (SMTP-first delivery with Gmail OAuth fallback), and `.gitignore` protecting secrets.

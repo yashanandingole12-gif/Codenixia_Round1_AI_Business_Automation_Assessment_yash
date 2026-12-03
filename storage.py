@@ -1,8 +1,9 @@
-"""Validation, sanitization, secrets helper, and parameterized SQLite storage for GunBazaar AI."""
+"""Validation, secret loading, and parameterized SQLite storage for GunBazaar AI."""
 
 from __future__ import annotations
 
 import html
+import os
 import re
 import sqlite3
 import uuid
@@ -13,17 +14,19 @@ from typing import Any, Dict, List, Tuple
 
 import pandas as pd
 import streamlit as st
+from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
 DB_PATH = DATA_DIR / "gunbazaar.db"
+load_dotenv(BASE_DIR / ".env")
 
 EMAIL_REGEX = re.compile(r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$")
 CONTROL_CHARS_REGEX = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 
 
 def get_secret(key: str, default: str = "", section: str | None = None) -> str:
-    """Read secrets strictly from st.secrets with defensive handling if missing."""
+    """Read Streamlit secrets or local environment variables without exposing values."""
     try:
         if section:
             sec_obj = st.secrets.get(section)
@@ -33,6 +36,9 @@ def get_secret(key: str, default: str = "", section: str | None = None) -> str:
             return str(st.secrets[key]).strip()
     except Exception:
         pass
+    env_value = os.getenv(key)
+    if env_value:
+        return env_value.strip()
     return default
 
 
@@ -84,13 +90,17 @@ def validate_lead_input(
 
 def _get_connection() -> sqlite3.Connection:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
+    if os.name != "nt":
+        os.chmod(DATA_DIR, 0o700)
     conn = sqlite3.connect(DB_PATH, check_same_thread=False)
     conn.row_factory = sqlite3.Row
+    if os.name != "nt":
+        os.chmod(DB_PATH, 0o600)
     return conn
 
 
 def init_db() -> None:
-    """Initialize SQLite tables for leads and Gmail automation logs."""
+    """Initialize SQLite tables for leads and email automation logs."""
     with closing(_get_connection()) as conn:
         with conn:
             conn.execute(
@@ -207,7 +217,7 @@ def get_recent_leads(limit: int = 50) -> pd.DataFrame:
 
 
 def get_automation_logs(limit: int = 50) -> pd.DataFrame:
-    """Return recent Gmail and lead automation logs ordered newest-first."""
+    """Return recent email and lead automation logs ordered newest-first."""
     init_db()
     with closing(_get_connection()) as conn:
         return pd.read_sql_query(

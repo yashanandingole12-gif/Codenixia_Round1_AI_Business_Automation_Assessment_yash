@@ -1,8 +1,10 @@
-"""Gmail OAuth 2.0 refresh-token automation sending Admin Notification + Customer Confirmation."""
+"""SMTP-first and Gmail OAuth email automation for admin and customer notifications."""
 
 from __future__ import annotations
 
 import base64
+import smtplib
+import ssl
 from email.message import EmailMessage
 from typing import Any, Dict, Optional, Tuple
 
@@ -12,6 +14,51 @@ from storage import get_secret, log_automation_event
 
 GMAIL_SEND_URL = "https://gmail.googleapis.com/gmail/v1/users/me/messages/send"
 DEFAULT_TOKEN_URI = "https://oauth2.googleapis.com/token"
+
+
+def _load_smtp_config() -> Dict[str, str]:
+    return {
+        "host": get_secret("SMTP_HOST"),
+        "port": get_secret("SMTP_PORT", "587"),
+        "username": get_secret("SMTP_USER"),
+        "password": get_secret("SMTP_PASS"),
+        "sender_email": get_secret("SMTP_USER"),
+        "admin_email": get_secret("NOTIFY_EMAIL"),
+    }
+
+
+def _send_smtp_message(
+    cfg: Dict[str, str],
+    to_email: str,
+    subject: str,
+    body: str,
+    reply_to: str | None = None,
+) -> Tuple[bool, str]:
+    """Send a message using configured SMTP credentials, without logging credentials."""
+    msg = EmailMessage()
+    msg["From"] = cfg["sender_email"]
+    msg["To"] = to_email
+    msg["Subject"] = subject
+    if reply_to:
+        msg["Reply-To"] = reply_to
+    msg.set_content(body)
+
+    try:
+        port = int(cfg["port"])
+        if port == 465:
+            with smtplib.SMTP_SSL(cfg["host"], port, timeout=15, context=ssl.create_default_context()) as server:
+                server.login(cfg["username"], cfg["password"])
+                server.send_message(msg)
+        else:
+            with smtplib.SMTP(cfg["host"], port, timeout=15) as server:
+                server.ehlo()
+                server.starttls(context=ssl.create_default_context())
+                server.ehlo()
+                server.login(cfg["username"], cfg["password"])
+                server.send_message(msg)
+        return True, f"Email delivered to {to_email}."
+    except (OSError, smtplib.SMTPException, ValueError) as exc:
+        return False, f"SMTP send error for {to_email} ({type(exc).__name__})."
 
 
 def _load_gmail_oauth_config() -> Tuple[bool, Dict[str, str], str]:
@@ -135,6 +182,45 @@ def run_gmail_automation(lead: Dict[str, Any]) -> Dict[str, Any]:
         f"Our team will follow up shortly with product, training, or event details.\n\n"
         f"Regards,\nGunBazaar AI Team"
     )
+
+    smtp_cfg = _load_smtp_config()
+    if all(smtp_cfg[key] for key in ("host", "username", "password", "sender_email", "admin_email")):
+        admin_ok, admin_msg = _send_smtp_message(
+            smtp_cfg,
+            smtp_cfg["admin_email"],
+            admin_subject,
+            admin_body,
+            reply_to=lead["email"],
+        )
+        admin_status = "SENT" if admin_ok else "FAILED"
+        log_automation_event(lead_code, "SMTP_ADMIN_NOTIFY", smtp_cfg["admin_email"], admin_status, admin_msg)
+
+        customer_ok, customer_msg = _send_smtp_message(
+            smtp_cfg,
+            lead["email"],
+            customer_subject,
+            customer_body,
+        )
+        customer_status = "SENT" if customer_ok else "FAILED"
+        log_automation_event(lead_code, "SMTP_CUSTOMER_CONFIRM", lead["email"], customer_status, customer_msg)
+
+        if admin_ok and customer_ok:
+            overall = "SENT"
+            summary = "Admin notification and customer confirmation sent by SMTP."
+        elif admin_ok or customer_ok:
+            overall = "PARTIAL"
+            summary = f"Admin: {admin_status} ({admin_msg}) | Customer: {customer_status} ({customer_msg})"
+        else:
+            overall = "FAILED"
+            summary = f"{admin_msg} {customer_msg}"
+
+        return {
+            "lead_code": lead_code,
+            "overall_status": overall,
+            "message": summary,
+            "admin_status": admin_status,
+            "customer_status": customer_status,
+        }
 
     ok_cfg, cfg, cfg_reason = _load_gmail_oauth_config()
     if not ok_cfg:
