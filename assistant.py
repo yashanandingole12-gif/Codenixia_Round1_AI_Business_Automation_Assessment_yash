@@ -78,9 +78,73 @@ def _build_grounding_context(df: pd.DataFrame) -> str:
     )
 
 
+def _catalog_reply(user_query: str, df: pd.DataFrame) -> str | None:
+    """Answer catalog-backed requests deterministically before calling Gemini."""
+    query = user_query.casefold()
+
+    if any(term in query for term in ("event", "tournament", "meetup", "deathmatch", "capture the flag")):
+        events = get_upcoming_events()
+        lines = "\n".join(
+            f"- **{event['subtitle']}** · {event['date']} · {event['location']} · {event['fee']}"
+            for event in events
+        )
+        return f"**Upcoming events**\n\n{lines}\n\nTell me which one you want, and I can prepare a registration request."
+
+    if any(term in query for term in ("training", "course", "workshop", "masterclass", "classes")):
+        programs = get_training_programs()
+        lines = "\n".join(
+            f"- **{program['title']}** · {program['duration']} · {program['fee']} · {program['location']}"
+            for program in programs
+        )
+        return f"**Training programs**\n\n{lines}\n\nTell me which program you want, and I can prepare a registration request."
+
+    product_match = None
+    if not df.empty:
+        product_match = next(
+            (row for row in df.itertuples(index=False) if row.gun_name.casefold() in query),
+            None,
+        )
+
+    order_intent = any(term in query for term in ("buy", "purchase", "place an order", "order", "checkout", "reserve"))
+    if order_intent:
+        if product_match:
+            return (
+                f"I can prepare a purchase request for **{product_match.gun_name}** "
+                f"({product_match.price_formatted}, about {product_match.fps} FPS). "
+                "I can’t confirm stock, take payment, or place a final order here. "
+                "I’ll prefill a request for the team to confirm availability and next steps."
+            )
+        return (
+            "I can prepare a purchase request, but I can’t confirm stock, take payment, or place a final order here. "
+            "Which catalog item are you interested in?"
+        )
+
+    if product_match:
+        return (
+            f"**{product_match.gun_name}** · {product_match.gun_type} · {product_match.manufacturer} · "
+            f"{product_match.price_formatted} · about {product_match.fps} FPS. "
+            "Ask to request this item if you want the team to confirm availability."
+        )
+
+    if any(term in query for term in ("catalog", "products", "list guns", "airsoft guns", "replicas")):
+        if df.empty:
+            return "The product catalog is currently unavailable. Please try again later."
+        lines = "\n".join(
+            f"- **{row.gun_name}** · {row.gun_type} · {row.price_formatted}"
+            for row in df.head(10).itertuples(index=False)
+        )
+        return f"**Catalog items**\n\n{lines}\n\nAsk about an item or say you want to request one."
+
+    return None
+
+
 def _offline_fallback(user_query: str, df: pd.DataFrame) -> str:
     """Provide grounded responses from guns.csv, training, and events if Gemini is unavailable."""
     q = user_query.lower()
+
+    catalog_reply = _catalog_reply(user_query, df)
+    if catalog_reply:
+        return catalog_reply
 
     if "registration" in q or "register" in q:
         return (
@@ -139,6 +203,10 @@ def generate_reply(user_query: str, history: List[Dict[str, str]]) -> Tuple[str,
         return "Please enter a question.", "Validation"
 
     df = load_catalog()
+    catalog_reply = _catalog_reply(clean_query, df)
+    if catalog_reply:
+        return catalog_reply, "GunBazaar catalog"
+
     api_key = get_secret("GEMINI_API_KEY")
     model = get_secret("GEMINI_MODEL", DEFAULT_GEMINI_MODEL) or DEFAULT_GEMINI_MODEL
 

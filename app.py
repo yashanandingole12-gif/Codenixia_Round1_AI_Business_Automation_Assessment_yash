@@ -451,6 +451,25 @@ def _inject_glass_theme_css() -> None:
             align-items: center;
             gap: 0.5rem;
         }
+
+        .st-key-gb_main_chat {
+            background: rgba(255, 255, 255, 0.94) !important;
+            border: 1px solid #D7E9EE !important;
+            border-radius: 8px !important;
+            padding: 1rem !important;
+            box-shadow: 0 10px 28px rgba(20, 107, 128, 0.07) !important;
+        }
+
+        .st-key-gb_main_chat div[data-testid="stChatMessage"] {
+            background: #F2FAFC !important;
+            border: 1px solid #DCECF0 !important;
+            border-radius: 12px !important;
+            color: #173342 !important;
+        }
+
+        .st-key-gb_main_chat [data-testid="stChatMessageContent"] {
+            color: #173342 !important;
+        }
         </style>
         """,
         unsafe_allow_html=True,
@@ -468,7 +487,7 @@ def _render_hero() -> None:
                 GunBazaar AI
             </h1>
             <p style="margin: 0; color: #CBD5E1; font-size: 1rem; max-width: 760px; line-height: 1.6;">
-                Explore the product catalog, compare training programs, find upcoming events, and send a request directly to our team.
+                Ask the assistant to compare products, list events, explore training, or prepare a purchase request.
             </p>
             <div class="gb-nav-links">
                 <a class="gb-nav-link gb-nav-link-primary" href="#featured-guns">Airsoft Products</a>
@@ -651,6 +670,7 @@ def _render_lead_form() -> None:
 
     interest_options = [
         "Airsoft Product Inquiry",
+        "Product Purchase Request",
         "Training Program Registration",
         "Event Registration",
         "General Inquiry",
@@ -750,7 +770,11 @@ def _prepare_form_handoff(user_prompt: str) -> None:
         st.session_state["prefill_interest"] = "Training Program Registration"
         st.session_state.pop("prefill_event", None)
         st.session_state["prefill_message"] = user_prompt
-    elif any(term in query for term in ("order", "buy", "purchase", "product")):
+    elif any(term in query for term in ("order", "buy", "purchase", "checkout", "reserve")):
+        st.session_state["prefill_interest"] = "Product Purchase Request"
+        st.session_state.pop("prefill_event", None)
+        st.session_state["prefill_message"] = user_prompt
+    elif "product" in query:
         st.session_state["prefill_interest"] = "Airsoft Product Inquiry"
         st.session_state.pop("prefill_event", None)
         st.session_state["prefill_message"] = user_prompt
@@ -768,38 +792,17 @@ def _queue_chat_message() -> None:
         st.session_state["chat_composer_text"] = ""
 
 
-def _render_floating_chatbot() -> None:
-    """Render a conversation-first slide-over assistant with a persistent history."""
-    if "chat_open" not in st.session_state:
-        st.session_state["chat_open"] = False
+def _render_main_chatbot() -> None:
+    """Render the primary assistant and its catalog, registration, and purchase-request flows."""
     if "chat_messages" not in st.session_state:
         st.session_state["chat_messages"] = [
             {"role": "assistant", "content": WELCOME_MESSAGE}
         ]
 
-    if not st.session_state["chat_open"]:
-        with st.container(key="gb_floating_btn"):
-            if st.button("Ask GunBazaar AI", key="open_floating_chat"):
-                st.session_state["chat_open"] = True
-                st.rerun()
-        return
-
-    with st.container(key="gb_floating_drawer"):
-        h1, h2 = st.columns([4.2, 1.0])
-        h1.markdown(
-            """
-            <div style="display:flex; flex-direction:column; gap:0.18rem; padding:0.2rem 0 0.55rem;">
-                <span style="font-family:'Space Grotesk',sans-serif;font-size:1.08rem;font-weight:700;color:#173342;">GunBazaar AI</span>
-                <span style="font-size:0.78rem;color:#607986;">Product, training, and event assistant</span>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-        if h2.button("✕", key="close_floating_chat", width="stretch"):
-            st.session_state["chat_open"] = False
-            st.rerun()
-
-        history_box = st.container(height=530)
+    st.markdown("## Ask GunBazaar AI")
+    st.caption("Browse the catalog, list upcoming events, compare training, or prepare a request for the team.")
+    with st.container(key="gb_main_chat"):
+        history_box = st.container(height=360)
         with history_box:
             for msg in st.session_state["chat_messages"]:
                 with st.chat_message(msg["role"]):
@@ -823,6 +826,19 @@ def _render_floating_chatbot() -> None:
                 """,
                 unsafe_allow_html=True,
             )
+
+        quick_cols = st.columns(4)
+        quick_prompts = (
+            ("List events", "List all upcoming events"),
+            ("Browse products", "Show me the product catalog"),
+            ("Training", "List the training programs"),
+            ("Request an item", "I want to request a purchase"),
+        )
+        for col, (label, prompt) in zip(quick_cols, quick_prompts):
+            with col:
+                if st.button(label, key=f"chat_quick_{label}", width="stretch"):
+                    st.session_state["pending_chat_message"] = prompt
+                    st.rerun()
 
         ic1, ic2 = st.columns([4.5, 1.25], gap="small")
         ic1.text_input(
@@ -913,13 +929,13 @@ def main() -> None:
     catalog_df = load_catalog()
 
     _render_hero()
+    _render_main_chatbot()
     _render_stat_cards(catalog_df)
     _render_featured_guns(catalog_df)
     _render_training_programs()
     _render_upcoming_events()
     _render_lead_form()
     _render_admin_dashboard()
-    _render_floating_chatbot()
 
 
 if __name__ == "__main__":
