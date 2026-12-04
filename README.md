@@ -6,11 +6,24 @@ GunBazaar AI is a Streamlit assistant for a recreational Airsoft marketplace and
 https://gunbazzar.streamlit.app/
 
 ## Architecture
-<img width="600" height="450" alt="image" src="https://github.com/user-attachments/assets/2f6561f0-4bf7-4320-938e-d5a31736a16d" />
+
+```mermaid
+flowchart LR
+    visitor[Visitor] --> app[Streamlit app<br/>app.py]
+    app --> chat[Primary chatbot<br/>assistant.py]
+    app --> catalog[Catalog<br/>catalog.py + guns.csv]
+    catalog --> chat
+    chat --> gemini[Gemini API]
+    app --> storage[Lead storage<br/>storage.py]
+    storage --> database[(SQLite by default)]
+    storage --> automation[Email automation<br/>automation.py]
+    automation --> mail[SMTP or Gmail]
+    storage --> admin[Admin dashboard]
+```
 
 ### Request Flow
 
-1. `app.py` renders the catalog, event and training pages, lead form, chat drawer, and admin dashboard.
+1. `app.py` renders the primary chat, catalog, event and training pages, lead form, and admin dashboard.
 2. `catalog.py` loads and enriches product data from `guns.csv`, and provides the training and event listings.
 3. `assistant.py` sends the user prompt and relevant catalog context to the Gemini REST API. If Gemini is not configured or unavailable, the assistant uses a catalog-grounded fallback response.
 4. `storage.py` validates and sanitizes lead fields, initializes the database tables, and stores leads and automation logs. SQLite is used by default; PostgreSQL is optional through `DATABASE_URL`.
@@ -26,7 +39,6 @@ https://gunbazzar.streamlit.app/
 ├── catalog.py               Product, training, and event data helpers
 ├── storage.py               Validation and database access
 ├── guns.csv                 Product catalog source
-├── architecture_diagram.png System architecture diagram
 ├── requirements.txt         Python dependencies
 ├── .env.example             Local configuration template
 ├── .streamlit/config.toml   Streamlit theme and client settings
@@ -35,19 +47,19 @@ https://gunbazzar.streamlit.app/
 
 ## Tools and Libraries
 
-| Tool or library | Purpose |
-| --- | --- |
-| Python 3.11+ | Application runtime |
-| Streamlit | Web interface, forms, chat, and admin dashboard |
-| Google Gemini REST API | AI responses grounded in the app's catalog |
-| Pandas | Loading and transforming product catalog data |
-| SQLAlchemy | Database engine and parameterized queries |
-| SQLite | Default local and test database |
-| PostgreSQL | Optional database configured with `DATABASE_URL` |
-| Requests | Gemini and Gmail API HTTP requests |
-| python-dotenv | Loading local `.env` configuration |
-| Python `smtplib` and `email` | SMTP email delivery |
-| Streamlit Community Cloud | Optional hosting platform |
+| Tool or library              | Purpose                                          |
+| ---------------------------- | ------------------------------------------------ |
+| Python 3.11+                 | Application runtime                              |
+| Streamlit                    | Web interface, forms, chat, and admin dashboard  |
+| Google Gemini REST API       | AI responses grounded in the app's catalog       |
+| Pandas                       | Loading and transforming product catalog data    |
+| SQLAlchemy                   | Database engine and parameterized queries        |
+| SQLite                       | Default local and test database                  |
+| PostgreSQL                   | Optional database configured with `DATABASE_URL` |
+| Requests                     | Gemini and Gmail API HTTP requests               |
+| python-dotenv                | Loading local `.env` configuration               |
+| Python `smtplib` and `email` | SMTP email delivery                              |
+| Streamlit Community Cloud    | Optional hosting platform                        |
 
 Dependencies are listed in [`requirements.txt`](requirements.txt).
 
@@ -79,13 +91,13 @@ Copy `.env.example` to `.env` and configure the values needed for your test. The
 
 The app reads secrets from Streamlit secrets or environment variables. For local work, use the ignored `.env` file. For Streamlit Community Cloud, use **App settings → Secrets**.
 
-| Setting | Required for | Description |
-| --- | --- | --- |
-| `GEMINI_API_KEY` | Gemini chat | Google AI API key |
-| `GEMINI_MODEL` | Gemini chat | Optional model override; defaults to `gemini-3.5-flash-lite` |
-| `ADMIN_ACCESS_KEY` | Admin dashboard | Key used to unlock lead and automation records |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `NOTIFY_EMAIL` | SMTP email | Configure all five to enable SMTP notifications |
-| `DATABASE_URL` | Optional PostgreSQL | Omit to use SQLite |
+| Setting                                                            | Required for        | Description                                                  |
+| ------------------------------------------------------------------ | ------------------- | ------------------------------------------------------------ |
+| `GEMINI_API_KEY`                                                   | Gemini chat         | Google AI API key                                            |
+| `GEMINI_MODEL`                                                     | Gemini chat         | Optional model override; defaults to `gemini-3.5-flash-lite` |
+| `ADMIN_ACCESS_KEY`                                                 | Admin dashboard     | Key used to unlock lead and automation records               |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `NOTIFY_EMAIL` | SMTP email          | Configure all five to enable SMTP notifications              |
+| `DATABASE_URL`                                                     | Optional PostgreSQL | Omit to use SQLite                                           |
 
 Alternatively, Gmail OAuth settings can be supplied under a `[gmail]` section with `client_id`, `client_secret`, `refresh_token`, `token_uri`, `sender_email`, and `admin_email`. SMTP is preferred when fully configured; Gmail OAuth is the fallback.
 

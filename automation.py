@@ -19,7 +19,7 @@ DEFAULT_TOKEN_URI = "https://oauth2.googleapis.com/token"
 def _load_smtp_config() -> Dict[str, str]:
     return {
         "host": get_secret("SMTP_HOST"),
-        "port": get_secret("SMTP_PORT", "587"),
+        "port": get_secret("SMTP_PORT", "587") or "587",
         "username": get_secret("SMTP_USER"),
         "password": get_secret("SMTP_PASS"),
         "sender_email": get_secret("SMTP_USER"),
@@ -226,6 +226,19 @@ def run_gmail_automation(lead: Dict[str, Any]) -> Dict[str, Any]:
 
     ok_cfg, cfg, cfg_reason = _load_gmail_oauth_config()
     if not ok_cfg:
+        smtp_secret_values = {
+            "SMTP_HOST": smtp_cfg["host"],
+            "SMTP_USER": smtp_cfg["username"],
+            "SMTP_PASS": smtp_cfg["password"],
+            "NOTIFY_EMAIL": smtp_cfg["admin_email"],
+        }
+        missing_smtp = [key for key, value in smtp_secret_values.items() if not value]
+        if missing_smtp:
+            cfg_reason = (
+                f"SMTP is inactive because these top-level Streamlit secrets are missing: "
+                f"{', '.join(missing_smtp)}. Add them under App settings → Secrets, outside any [gmail] section. "
+                f"{cfg_reason}"
+            )
         log_automation_event(lead_code, "GMAIL_ADMIN_NOTIFY", "admin", "CONFIG_PENDING", cfg_reason)
         log_automation_event(lead_code, "GMAIL_CUSTOMER_CONFIRM", lead["email"], "CONFIG_PENDING", cfg_reason)
         return {
