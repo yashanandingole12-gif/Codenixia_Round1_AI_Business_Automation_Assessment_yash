@@ -8,28 +8,28 @@ GunBazaar AI is a Streamlit business assistant for a recreational 6mm Airsoft ma
 
 ## 1. Mandatory Assessment Modules Coverage
 
-| Module                     | Implementation                                                                                                                                                                                                                                | Files                                        |
-| :------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------- |
-| **AI Assistant / Chatbot** | Conversation-first Gemini chat panel grounded in the product catalog, programs, and events; retries with `gemini-3.5-flash-lite` and labels catalog fallback responses. | `assistant.py`, `app.py`                     |
-| **Lead Capture System**    | Validated form for name, email, phone, interest, event, and message; event registrations require a selected event. | `app.py`, `storage.py`                       |
-| **Data Storage**           | Parameterized SQLite persistence (`data/gunbazaar.db`) with `leads` and `automation_logs` tables, plus CSV export.                                                                                                                            | `storage.py`                                 |
-| **Automation Workflow**    | On form submission, saves the lead, sends an admin notification and customer confirmation via configured SMTP (or Gmail OAuth when SMTP is unavailable), and logs each delivery outcome.                                                      | `automation.py`                              |
-| **Dashboard / Admin View** | Admin-key-protected lead inbox, CSV export, automation logs, and lead count.                                                                                                                                                                  | `app.py`, `storage.py`                       |
-| **Deployment**             | Cloud-ready `requirements.txt`, `st.secrets` configuration, `.gitignore`, and zero local-only dependencies for Streamlit Community Cloud.                                                                                                     | `requirements.txt`, `.streamlit/config.toml` |
+| Module                     | Implementation                                                                                                                                                                           | Files                                        |
+| :------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------- |
+| **AI Assistant / Chatbot** | Conversation-first Gemini chat panel grounded in the product catalog, programs, and events; retries with `gemini-3.5-flash-lite` and labels catalog fallback responses.                  | `assistant.py`, `app.py`                     |
+| **Lead Capture System**    | Validated form for name, email, phone, interest, event, and message; event registrations require a selected event.                                                                       | `app.py`, `storage.py`                       |
+| **Data Storage**           | Parameterized SQLite persistence (`data/gunbazaar.db`) with `leads` and `automation_logs` tables, plus CSV export.                                                                       | `storage.py`                                 |
+| **Automation Workflow**    | On form submission, saves the lead, sends an admin notification and customer confirmation via configured SMTP (or Gmail OAuth when SMTP is unavailable), and logs each delivery outcome. | `automation.py`                              |
+| **Dashboard / Admin View** | Admin-key-protected lead inbox, CSV export, automation logs, and lead count.                                                                                                             | `app.py`, `storage.py`                       |
+| **Deployment**             | Cloud-ready `requirements.txt`, `st.secrets` configuration, `.gitignore`, and zero local-only dependencies for Streamlit Community Cloud.                                                | `requirements.txt`, `.streamlit/config.toml` |
 
 ---
 
 ## 2. Technology Stack
 
-| Area                         | Technology                                                                                     |
-| :--------------------------- | :--------------------------------------------------------------------------------------------- |
-| **Language**                 | Python 3.11+                                                                                   |
-| **Frontend / App Framework** | Streamlit (`st.form`, `st.container(key=...)`, `st.chat_message`, glassmorphic CSS)            |
+| Area                         | Technology                                                                                       |
+| :--------------------------- | :----------------------------------------------------------------------------------------------- |
+| **Language**                 | Python 3.11+                                                                                     |
+| **Frontend / App Framework** | Streamlit (`st.form`, `st.container(key=...)`, `st.chat_message`, glassmorphic CSS)              |
 | **AI / LLM Integration**     | Google Gemini REST API (`gemini-3.5-flash-lite`) with catalog grounding and fallback model retry |
-| **Data & Catalog**           | Pandas + `guns.csv` (deterministic INR category pricing)                                       |
-| **Data Storage**             | SQLite (`data/gunbazaar.db`) with parameterized queries                                        |
-| **Email Automation**         | SMTP with STARTTLS/SSL; Gmail REST API + OAuth 2.0 refresh token remains supported as fallback |
-| **Hosting**                  | Streamlit Community Cloud                                                                      |
+| **Data & Catalog**           | Pandas + `guns.csv` (deterministic INR category pricing)                                         |
+| **Data Storage**             | SQLite (`data/gunbazaar.db`) with parameterized queries                                          |
+| **Email Automation**         | SMTP with STARTTLS/SSL; Gmail REST API + OAuth 2.0 refresh token remains supported as fallback   |
+| **Hosting**                  | Streamlit Community Cloud                                                                        |
 
 ---
 

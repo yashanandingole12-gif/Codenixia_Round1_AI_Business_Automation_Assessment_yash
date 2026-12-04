@@ -618,18 +618,18 @@ def _render_upcoming_events() -> None:
                     <p style="margin:0 0 0.8rem 0; color:#CBD5E1; font-size:0.89rem; line-height:1.5;">
                         {ev['description']}
                     </p>
-                    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:0.5rem; background:rgba(18,22,28,0.60); border:1px solid rgba(244,247,249,0.08); border-radius:16px; padding:0.75rem;">
+                    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:0.5rem; background:#F2FAFC; border:1px solid #D7E9EE; border-radius:8px; padding:0.75rem;">
                         <div>
-                            <div style="font-size:0.72rem; color:#9AA6B5;">Date</div>
-                            <div style="font-size:0.86rem; font-weight:600;">{ev['date']}</div>
+                            <div style="font-size:0.72rem; color:#607986;">Date</div>
+                            <div style="font-size:0.86rem; font-weight:600; color:#244652;">{ev['date']}</div>
                         </div>
                         <div>
-                            <div style="font-size:0.72rem; color:#9AA6B5;">Location</div>
-                            <div style="font-size:0.86rem; font-weight:600;">{ev['location']}</div>
+                            <div style="font-size:0.72rem; color:#607986;">Location</div>
+                            <div style="font-size:0.86rem; font-weight:600; color:#244652;">{ev['location']}</div>
                         </div>
                         <div>
-                            <div style="font-size:0.72rem; color:#9AA6B5;">Fee</div>
-                            <div style="font-size:0.95rem; font-weight:700; color:#6BC7D6;">{ev['fee']}</div>
+                            <div style="font-size:0.72rem; color:#607986;">Fee</div>
+                            <div style="font-size:0.95rem; font-weight:700; color:#087F96;">{ev['fee']}</div>
                         </div>
                     </div>
                 </div>
