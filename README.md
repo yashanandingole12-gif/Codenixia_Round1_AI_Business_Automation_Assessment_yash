@@ -6,7 +6,7 @@ GunBazaar AI is a Streamlit assistant for a recreational Airsoft marketplace and
 https://gunbazzar.streamlit.app/
 
 ## Architecture
-<img width="4032" height="2050" alt="image" src="https://github.com/user-attachments/assets/2f47d05e-f961-430f-a3ae-295d0524d735" />
+<img width="600" height="450" alt="image" src="https://github.com/user-attachments/assets/2f6561f0-4bf7-4320-938e-d5a31736a16d" />
 
 ### Request Flow
 
