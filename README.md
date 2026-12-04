@@ -2,6 +2,8 @@
 
 GunBazaar AI is a Streamlit assistant for a recreational Airsoft marketplace and academy. Visitors can browse products, training programs, and events; ask questions through a Gemini-powered chat assistant; and submit an inquiry or registration. The app stores leads, sends configured email notifications, and provides an admin dashboard for reviewing activity.
 
+## ive hosted link: https://gunbazzar.streamlit.app/
+
 ## Architecture
 
 ![GunBazaar AI architecture](architecture_diagram.png)
