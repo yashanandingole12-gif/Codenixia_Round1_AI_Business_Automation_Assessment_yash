@@ -12,7 +12,7 @@ GunBazaar AI is a Streamlit business assistant for a recreational 6mm Airsoft ma
 | :------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------- |
 | **AI Assistant / Chatbot** | Conversation-first Gemini chat panel grounded in the product catalog, programs, and events; retries with `gemini-3.5-flash-lite` and labels catalog fallback responses.                  | `assistant.py`, `app.py`                     |
 | **Lead Capture System**    | Validated form for name, email, phone, interest, event, and message; event registrations require a selected event.                                                                       | `app.py`, `storage.py`                       |
-| **Data Storage**           | Parameterized SQLite persistence (`data/gunbazaar.db`) with `leads` and `automation_logs` tables, plus CSV export.                                                                       | `storage.py`                                 |
+| **Data Storage**           | Parameterized SQLite by default; PostgreSQL is optional via `DATABASE_URL`. Both use `leads` and `automation_logs` tables, plus CSV export.                                            | `storage.py`                                 |
 | **Automation Workflow**    | On form submission, saves the lead, sends an admin notification and customer confirmation via configured SMTP (or Gmail OAuth when SMTP is unavailable), and logs each delivery outcome. | `automation.py`                              |
 | **Dashboard / Admin View** | Admin-key-protected lead inbox, CSV export, automation logs, and lead count.                                                                                                             | `app.py`, `storage.py`                       |
 | **Deployment**             | Cloud-ready `requirements.txt`, `st.secrets` configuration, `.gitignore`, and zero local-only dependencies for Streamlit Community Cloud.                                                | `requirements.txt`, `.streamlit/config.toml` |
@@ -27,7 +27,7 @@ GunBazaar AI is a Streamlit business assistant for a recreational 6mm Airsoft ma
 | **Frontend / App Framework** | Streamlit (`st.form`, `st.container(key=...)`, `st.chat_message`, glassmorphic CSS)              |
 | **AI / LLM Integration**     | Google Gemini REST API (`gemini-3.5-flash-lite`) with catalog grounding and fallback model retry |
 | **Data & Catalog**           | Pandas + `guns.csv` (deterministic INR category pricing)                                         |
-| **Data Storage**             | SQLite (`data/gunbazaar.db`) with parameterized queries                                          |
+| **Data Storage**             | SQLite locally; managed PostgreSQL when `DATABASE_URL` is configured                             |
 | **Email Automation**         | SMTP with STARTTLS/SSL; Gmail REST API + OAuth 2.0 refresh token remains supported as fallback   |
 | **Hosting**                  | Streamlit Community Cloud                                                                        |
 
@@ -44,7 +44,7 @@ flowchart LR
     APP -->|"Sanitized Prompt + History"| AI["assistant.py (Gemini REST + Fallback)"]
     CAT["catalog.py (guns.csv + Training + Events)"] --> AI
     CAT --> APP
-    APP -->|"Validate & Sanitize"| DB["storage.py (SQLite: data/gunbazaar.db)"]
+   APP -->|"Validate & Sanitize"| DB["storage.py (SQLite locally / PostgreSQL via DATABASE_URL)"]
       DB -->|"Saved lead and selected event"| AUTO["automation.py (SMTP-first)"]
       AUTO -->|"Admin notification + customer confirmation"| MAIL["SMTP or Gmail OAuth"]
       AUTO -->|"Log delivery status"| DB
@@ -59,7 +59,7 @@ flowchart LR
 2. **Featured Airsoft Products (`guns.csv`):** Search by model/manufacturer or filter by category (`Pistol`, `SMG`, `Shotgun`, `Assault Rifle`, `Sniper Rifle`, `LMG`). Click **Inquire** on any card to pre-fill the Lead Form.
 3. **Training Programs & Upcoming Events:** Browse training tracks (`Beginner Training`, `Tactical Training`, `Safety Workshop`, `Competitive Masterclass`) and events (`Airsoft Tournament`, `Team Deathmatch`, `Capture The Flag`, `Weekend Meetup`) with date, location, and INR fee. Each event has a registration action that preselects it in the form.
 4. **AI Chatbot:** Use the conversation panel to ask about products, training, or events. Gemini responses are grounded in the current catalog; requests to order or register prefill the form and provide a direct handoff link.
-5. **Lead Form & Email Automation:** Submit name, email, phone, interest, event, and message. Leads are stored in SQLite; email automation sends admin and customer notifications and logs delivery status. Event registrations require a specific event, included in the admin inbox and both emails.
+5. **Lead Form & Email Automation:** Submit name, email, phone, interest, event, and message. Leads are stored in the configured database; each submission emails the admin and sends a confirmation to that submitter when mail credentials are configured. Delivery is logged. Event registrations require a specific event, included in the admin inbox and both emails.
 6. **Admin Dashboard:** Enter the configured admin access key to inspect leads, export CSV, and review email delivery logs.
 
 ---
@@ -105,10 +105,11 @@ flowchart LR
 
 ## 6. Deploying to Streamlit Community Cloud
 
-1. Push this repository to GitHub (`.gitignore` excludes `.streamlit/secrets.toml`, `.env`, and local database files). Verify with `git status` that no credentials or database are staged.
-2. Go to [share.streamlit.io](https://share.streamlit.io/), select your repository, branch, and `app.py` as the main file.
-3. Open **Advanced Settings → Secrets** and paste the TOML block from Section 5.
-4. Click **Deploy** and copy the public app URL for your Codenixia submission. Streamlit Community Cloud's local filesystem is not durable across all app lifecycle events; use a managed database for production lead retention.
+1. No database setup is required for a final test. Leave `DATABASE_URL` unset and the app uses SQLite.
+2. Push this repository to GitHub (`.gitignore` excludes `.streamlit/secrets.toml`, `.env`, and local database files). Verify with `git status` that no credentials or database are staged.
+3. Go to [share.streamlit.io](https://share.streamlit.io/), select your repository, branch, and `app.py` as the main file.
+4. Open **App settings → Secrets** and add the Gemini, admin, and email settings from Section 5. Streamlit Cloud does not receive your local `.env`; configure `GEMINI_API_KEY` there to enable Gemini.
+5. Click **Deploy**. The app creates its tables in SQLite automatically. SQLite is sufficient for a final test, but Streamlit Cloud's local files may not survive app restarts; use persistent storage only if you later need durable leads.
 
 ### Security Notes
 

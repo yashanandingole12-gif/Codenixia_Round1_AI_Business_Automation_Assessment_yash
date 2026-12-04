@@ -143,7 +143,12 @@ def generate_reply(user_query: str, history: List[Dict[str, str]]) -> Tuple[str,
     model = get_secret("GEMINI_MODEL", DEFAULT_GEMINI_MODEL) or DEFAULT_GEMINI_MODEL
 
     if not api_key or "your_" in api_key.lower():
-        return _offline_fallback(clean_query, df), "Catalog Assistant (Offline)"
+        reply = _offline_fallback(clean_query, df)
+        reply += (
+            "\n\n_Gemini is not configured for this deployment. Add `GEMINI_API_KEY` "
+            "in Streamlit Cloud app settings under Secrets to enable AI replies._"
+        )
+        return reply, "Catalog Assistant (GEMINI_API_KEY missing)"
 
     system_instruction = (
         "You are GunBazaar AI, a concise assistant for recreational 6mm Airsoft products, safety training, and events in India. "
